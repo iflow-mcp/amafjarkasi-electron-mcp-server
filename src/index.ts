@@ -2,7 +2,8 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
   ListResourcesRequestSchema,
-  ReadResourceRequestSchema
+  ReadResourceRequestSchema,
+  ListToolsRequestSchema
 } from "@modelcontextprotocol/sdk/types.js";
 import { spawn, ChildProcess } from 'child_process';
 import * as fs from 'fs';
@@ -341,7 +342,7 @@ async function executeCDPCommand(electronProcess: ElectronProcess, targetId: str
   }
 }
 
-// Initialize server with resource capabilities
+// Initialize server with resource and tools capabilities
 const server = new Server(
   {
     name: "electron-debug-mcp",
@@ -350,9 +351,92 @@ const server = new Server(
   {
     capabilities: {
       resources: {}, // Enable resources
+      tools: {} // Enable tools
     },
   }
 );
+
+// List available tools
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+  return {
+    tools: [
+      {
+        name: "get_electron_info",
+        description: "Get information about all active Electron debugging processes",
+        inputSchema: {
+          type: "object",
+          properties: {},
+        },
+      },
+      {
+        name: "get_electron_targets",
+        description: "List all available debug targets across all Electron processes",
+        inputSchema: {
+          type: "object",
+          properties: {},
+        },
+      },
+      {
+        name: "get_process_info",
+        description: "Get detailed debug information for a specific Electron process",
+        inputSchema: {
+          type: "object",
+          properties: {
+            processId: {
+              type: "string",
+              description: "The process ID (e.g., electron-1234567890)",
+            },
+          },
+          required: ["processId"],
+        },
+      },
+      {
+        name: "get_process_logs",
+        description: "Get logs for a specific Electron process",
+        inputSchema: {
+          type: "object",
+          properties: {
+            processId: {
+              type: "string",
+              description: "The process ID (e.g., electron-1234567890)",
+            },
+          },
+          required: ["processId"],
+        },
+      },
+      {
+        name: "execute_cdp_command",
+        description: "Execute a Chrome DevTools Protocol command on a specific target",
+        inputSchema: {
+          type: "object",
+          properties: {
+            processId: {
+              type: "string",
+              description: "The process ID (e.g., electron-1234567890)",
+            },
+            targetId: {
+              type: "string",
+              description: "The target ID (e.g., page-1)",
+            },
+            domain: {
+              type: "string",
+              description: "The CDP domain (e.g., Page, Runtime, Debugger)",
+            },
+            command: {
+              type: "string",
+              description: "The CDP command (e.g., reload, evaluate)",
+            },
+            params: {
+              type: "object",
+              description: "Optional parameters for the CDP command",
+            },
+          },
+          required: ["processId", "targetId", "domain", "command"],
+        },
+      },
+    ],
+  };
+});
 
 // List available resources when clients request them
 server.setRequestHandler(ListResourcesRequestSchema, async () => {
@@ -681,4 +765,3 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
 // Start server using stdio transport
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.info('{"jsonrpc": "2.0", "method": "log", "params": { "message": "Electron Debug MCP Server running..." }}');

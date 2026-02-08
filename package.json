@@ -1,5 +1,5 @@
 {
-  "name": "electron-debug-mcp",
+  "name": "@iflow-mcp/amafjarkasi-electron-debug-mcp",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -7,6 +7,9 @@
     "start": "node build/index.js",
     "dev": "tsc && node build/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "bin": {
+    "iflow-mcp-amafjarkasi-electron-debug-mcp": "build/index.js"
   },
   "keywords": ["electron", "debug", "mcp", "model-context-protocol"],
   "author": "",
